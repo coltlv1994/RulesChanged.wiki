@@ -7,7 +7,8 @@ You already knew what I will say to Electronic Arts, so I skip this part.
 
 Let’s cut the craps and focus on the work.
 # Backgrounds of rulesmd.ini
-**You may skip this part if you have already been experienced in RA2 modding.**    
+**You may skip this part if you have already been experienced in RA2 modding.**
+
 By a glance into rulesmd.ini, we will discover that, this file is organized by `sections`, like this:
 ```
 [General]
@@ -23,7 +24,8 @@ VeteranROF=0.6          ; ROF delay multiplier
 VeteranCap=2            ; maximum veteran level that can be obtained
 InitialVeteran=no       ; Do initial forces start as veterans?
 ```
-Unless mentioned otherwise, I will call `General` as `tag` and fields like `VeteranRatio` as `attributes`; and of course, anything after semicolon will be comments.    
+Unless mentioned otherwise, I will call `General` as `tag` and fields like `VeteranRatio` as `attributes`; and of course, anything after semicolon will be comments.
+
 Additionally, some sections are not conventional since they look like this:
 ```
 [InfantryTypes]
@@ -33,7 +35,7 @@ Additionally, some sections are not conventional since they look like this:
 4=ENGINEER
 5=JUMPJET
 ```
-(I presume) they work as `registration` list, i.e., all infantries will register in this section and the same applies to other registration list. There are many registration lists, Countries, InfantryTypes, VehicleTypes, AircraftTypes, BuildingTypes, TerrainTypes, SmudgeTypes, OverlayTypes, Animations, VoxelAnims, Particles, ParticleSystems, SuperWeaponTypes, Warheads, AIGenerals and VariableNames, total of 16.
+(I presume) they work as `registration` list, i.e., all infantries will register in this section and the same applies to other registration list. There are many registration lists, `Countries`, `InfantryTypes`, `VehicleTypes`, `AircraftTypes`, `BuildingTypes`, `TerrainTypes`, `SmudgeTypes`, `OverlayTypes`, `Animations`, `VoxelAnims`, `Particles`, `ParticleSystems`, `SuperWeaponTypes`, `Warheads`, `AIGenerals` and `VariableNames`, total of 16.
 
 Most of registration list starts from index 1, while some of them starts from index 0. Weapons and Projectiles do not require registration in original YR game; however, certain third-party framework like Ares, may require so. The registration list in original rulesmd.ini is not fully inclusive, i.e., it does not contain all elements. One obvious example is the warhead, `[GRIZAPE]` of `[105mmE]` which used as elite primary weapon by Grizzly Tank, or `[MTNK]`. The warhead is not included in warhead registration list.
 
@@ -84,8 +86,13 @@ After purging all `unwanted` whitespaces and comments from a line in rules.ini, 
 2. The following lines are attributes list.   
 
 
-Situation 1 is little bit more complicated to deal: we only need to start `hashtableCreationMode` and start to read tags in this registration list, register them in `tagCategorizedList`, create entry for it in corresponding `Dictionary<>` of `dataSets`. Situation 2 is considerably easy to deal: find its `SublistIndex` in `tagCategorizedList` and start to write attributes; if did not find, create a new entry under `SublistIndex.Uncategorized`.    
-As you may have realized or read from the comments in the code, there is a potential bug. This special algorithm will require that all registration lists in rulesmd.ini occurs before its `child-tag`. But such requirement is unnecessary for rulesmd.ini. **This bug can be fixed by introducing more examination when we enter `hashtableCreationMode` and read from registration list, but at the cost of longer reading time**    
+Situation 1 is little bit more complicated to deal: we only need to start `hashtableCreationMode` and start to read tags in this registration list, register them in `tagCategorizedList`, create entry for it in corresponding `Dictionary<>` of `dataSets`.
+
+Situation 2 is considerably easy to deal: find its `SublistIndex` in `tagCategorizedList` and start to write attributes; if did not find, create a new entry under `SublistIndex.Uncategorized`.
+
+As you may have realized or read from the comments in the code, there is a potential bug. This special algorithm will require that all registration lists in rulesmd.ini occurs before its `child-tag`. But such requirement is unnecessary for rulesmd.ini. **This bug can be fixed by introducing more examination when we enter `hashtableCreationMode` and read from registration list, but at the cost of longer reading time.**
+
+
 Above fix is not introduced in Version 1.2.0 since only some registration lists are actually read; many more registration lists are treated as `dummy`.
 ### Post-processing of `Uncategorized` tags
 Post-processing of these tags is to correctly categorize weapons and projectiles since they did not require to be registered and will be categorized as `Uncategorized`. A simple way to detect whether the tag is a weapon or not, is to check if it has `Warhead`. All weapons will have the attribute otherwise it won`t function as expected. When we are checking every item in `Uncategorized` list, we will do such inspection.
@@ -152,20 +159,21 @@ LeaveRubble=yes
 ```
 Pay **close** attention, there are whitespaces at the end of line in `BaseNormal` and `Sight`. This white space will create very unwanted result and must be purged from the string when we write attributes` value, otherwise we may have many unwanted results.
 
-## [BuildingTypes] special treatment
+## `BuildingTypes` special treatment
 As updated in version 1.2.1, we have a separate `List<string>` for buildings. Although all buildings are still preserved in `dataSets`. However, there is an issue that, buildings must be in exact order as it is related with triggers.
 
 Pity is that, `Dictionary<>` in C#, as documented by MS, does not guarantee to maintain insertion order, as I quote from MSDN:
 > For purposes of enumeration, each item in the dictionary is treated as a `KeyValuePair<TKey,TValue>` structure representing a value and its key. The order in which the items are returned is undefined.
 
-So, there is a need that we have to use a `List<string>`, since it will guarantee enumeration order.
+So, there is a need that we have to use a `List<string>`, since it will guarantee enumeration order:
+``` 
+List<string> buildingList_ordered = new();
+```
 
-Given this change, we have changed the order of `SublistIndex`, that moves `BuildingTypes` to the very first one with integer value of `0` as we could avoid some complexity in writing back.
-
-Also it may bring some additional complexity when we try to add or remove entry from buildings' list as we have to change all three places, `tagCategorizedList`, `dataSets` and this list.
+Given this change, we have changed the order of `SublistIndex`, that moves `BuildingTypes` to the very first one with integer value of `0` as we could avoid some complexity in writing back. Also it may bring more complexity when we try to add or remove entry from buildings' list as we have to change all three places, `tagCategorizedList`, `dataSets` and this list.
 # Remaining uncategorized tags
 Some tags, although have been categorized as `Uncategorized`; however, they represent certain things. I choose to list them here as a reminder.
-## `[UFO]`
+## `UFO`
 It looks like a discarded unit from Tiberium Sun.
 ```
 [UFO]
@@ -183,7 +191,7 @@ PlaceAnywhere=yes
 ;IsBase=no
 BaseNormal=no ;psst....IsBase isn't a Rules flag
 ```
-## `[Invisible5]`
+## `Invisible5`
 A projectile type, not used by any weapon. It may originally use by [Sapper], the C4 bomb of SEAL and Tanya, however it is replaced by `Invisible`.
 ```
 [Sapper]
@@ -206,7 +214,7 @@ AA=no
 AG=no
 ;AN=yes
 ```
-## `[Null]`
+## `Null`
 A projectile, presume to be used by Dolphin's Primary and ElitePrimay, but got replaced by Sonic.
 ```
 [DLPH]
@@ -235,7 +243,7 @@ Inviso=yes
 Arm=9999999
 Image=none
 ```
-## `[BlimpBombPE]`
+## `BlimpBombPE`
 A projectile, not used by any weapon.
 ```
 [BlimpBombPE]
@@ -248,7 +256,7 @@ Acceleration=1
 Vertical=yes
 DetonationAltitude=20000
 ```
-## `[AAHeatSeeker3]`
+## `AAHeatSeeker3`
 A projectile, like `AAHeatSeeker2` but with `Proximity=yes` and `SubjectToWalls=yes`; not used by any weapon.
 ```
 [AAHeatSeeker3]
@@ -264,8 +272,8 @@ SubjectToCliffs=no
 SubjectToElevation=no
 SubjectToWalls=yes
 ```
-## `[SANoBuilding]`
-A warhead, not sued by any weapon. Note: with Mamamia`s modified rulesmd.ini, it has already registered as `warhead`.
+## `SANoBuilding`
+A warhead, not sued by any weapon. Note: with Mamamia's modified rulesmd.ini, it has already registered as `warhead`.
 ```
 [SANoBuilding]
 Verses=100%,80%,80%,50%,25%,25%,1%,1%,1%,80%,100%
@@ -274,7 +282,7 @@ AnimList=PIFFPIFF,PIFFPIFF
 Bullets=yes
 ProneDamage=70%
 ```
-## `[OldPsychGasCreate]`
+## `OldPsychGasCreate`
 A warhead, not used by any weapon.
 ```
 [OldPsychGasCreate]
@@ -284,7 +292,7 @@ Verses=1%,1%,1%,1%,1%,1%,1%,1%,1%,1%,1%
 InfDeath=1
 Particle=PsychCloudSys
 ```
-## `[Fire2]`
+## `Fire2`
 A warhead, although not used by any weapon, but it is present as `FlameDamage2=Fire2` under `[CombatDamage]`.
 ```
 ; napalm and fire in general, that doesn't set other things on fire (weird, but necessary)
@@ -299,7 +307,7 @@ Sparky=no
 Fire=no
 ProneDamage=600%
 ```
-## `[VEINHOLE]`
+## `VEINHOLE`
 Aapparently it is obsolete since it belongs to Tiberium Sun.
 ```
 [VEINHOLE]
